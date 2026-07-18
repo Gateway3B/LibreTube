@@ -191,13 +191,14 @@ class SubscriptionsFragment : DynamicLayoutManagerFragment(R.layout.fragment_sub
         val swipeLeftPlaylist = PreferenceHelper.getString(PreferenceKeys.SWIPE_LEFT_PLAYLIST, "manual")
         val swipeRightPlaylist = PreferenceHelper.getString(PreferenceKeys.SWIPE_RIGHT_PLAYLIST, "manual")
         val swipeActionHelper = SwipeActionHelper(requireContext(), childFragmentManager, 2.0)
-        viewModel.videoFeed.value?.also {
-            val getVideoAt = { position: Int -> it[position] }
-            binding.subFeed.setActionListener(
-                swipeLeft = swipeActionHelper.getSwipeOptions(swipeLeft, swipeLeftPlaylist,  getVideoAt),
-                swipeRight = swipeActionHelper.getSwipeOptions(swipeRight, swipeRightPlaylist, getVideoAt)
-            )
-        }
+        // read from the adapter's currently bound list rather than the raw, unfiltered/unsorted
+        // feed, since the recycler's positions correspond to feedAdapter.currentList
+        val getVideoAt = { position: Int -> feedAdapter.currentList.getOrNull(position) }
+        binding.subFeed.setActionListener(
+            swipeLeft = swipeActionHelper.getSwipeOptions(swipeLeft, swipeLeftPlaylist, getVideoAt),
+            swipeRight = swipeActionHelper.getSwipeOptions(swipeRight, swipeRightPlaylist, getVideoAt),
+            getDisableActions = { position -> feedAdapter.getItemViewType(position) != 0 }
+        )
 
         lifecycleScope.launch(Dispatchers.IO) {
             val groups = DatabaseHolder.Database.subscriptionGroupsDao().getAll()

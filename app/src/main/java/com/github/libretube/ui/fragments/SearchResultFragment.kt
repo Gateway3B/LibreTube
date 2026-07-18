@@ -77,6 +77,20 @@ class SearchResultFragment : DynamicLayoutManagerFragment(R.layout.fragment_sear
         val searchResultsAdapter = SearchResultsAdapter(timeStamp ?: 0)
         binding.searchRecycler.adapter = searchResultsAdapter
 
+        val getCurrentItem = { position: Int -> searchResultsAdapter.getStreamItemAt(position) }
+        val getDisableActions = { position: Int -> searchResultsAdapter.getItemViewType(position) != 0 }
+
+        val swipeLeft = PreferenceHelper.getString(PreferenceKeys.SWIPE_LEFT, "none")
+        val swipeRight = PreferenceHelper.getString(PreferenceKeys.SWIPE_RIGHT, "none")
+        val swipeLeftPlaylist = PreferenceHelper.getString(PreferenceKeys.SWIPE_LEFT_PLAYLIST, "manual")
+        val swipeRightPlaylist = PreferenceHelper.getString(PreferenceKeys.SWIPE_RIGHT_PLAYLIST, "manual")
+        val swipeActionHelper = SwipeActionHelper(requireContext(), childFragmentManager, 1.0)
+        binding.searchRecycler.setActionListener(
+            swipeLeft = swipeActionHelper.getSwipeOptions(swipeLeft, swipeLeftPlaylist, getCurrentItem),
+            swipeRight = swipeActionHelper.getSwipeOptions(swipeRight, swipeRightPlaylist, getCurrentItem),
+            getDisableActions = getDisableActions
+        )
+
         binding.searchRecycler.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                 super.onScrollStateChanged(recyclerView, newState)
@@ -122,22 +136,6 @@ class SearchResultFragment : DynamicLayoutManagerFragment(R.layout.fragment_sear
         viewLifecycleOwner.lifecycleScope.launch {
             viewModel.searchResultsFlow.collect { pagingData ->
                 searchResultsAdapter.submitData(pagingData)
-
-                val getCurrentItem = { position: Int -> searchResultsAdapter.getStreamItemAt(position) }
-                val getDisableActions = { position: Int -> searchResultsAdapter.getItemViewType(position) != 0 }
-
-                val swipeLeft = PreferenceHelper.getString(PreferenceKeys.SWIPE_LEFT, "none")
-                val swipeRight = PreferenceHelper.getString(PreferenceKeys.SWIPE_RIGHT, "none")
-                val swipeLeftPlaylist = PreferenceHelper.getString(PreferenceKeys.SWIPE_LEFT_PLAYLIST, "manual")
-                val swipeRightPlaylist = PreferenceHelper.getString(PreferenceKeys.SWIPE_RIGHT_PLAYLIST, "manual")
-                val swipeActionHelper = SwipeActionHelper(requireContext(), childFragmentManager, 1.0)
-                viewModel.searchResultsFlow.also {
-                    binding.searchRecycler.setActionListener(
-                        swipeLeft = swipeActionHelper.getSwipeOptions(swipeLeft, swipeLeftPlaylist,  getCurrentItem),
-                        swipeRight = swipeActionHelper.getSwipeOptions(swipeRight, swipeRightPlaylist, getCurrentItem),
-                        getDisableActions = getDisableActions
-                    )
-                }
             }
         }
 
